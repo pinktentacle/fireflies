@@ -22,6 +22,16 @@ engine.name = "Fireflies"
 local musicutil = require "musicutil"
 local Swarm = include "lib/swarm"
 local SCENE = include "lib/scene"
+local Splash = include "lib/splash"
+local splash_t0 = nil -- the opening plays until splash_t0 + Splash.DUR, or a key
+
+local function splashing()
+  return splash_t0 ~= nil and util.time() < splash_t0 + Splash.DUR
+end
+local function skip_splash()
+  if splashing() then splash_t0 = nil; return true end
+  return false
+end
 
 local DATA = _path.data .. "fireflies/"
 local DT = 1 / 30
@@ -549,6 +559,14 @@ end
 
 function redraw()
   local t = P("night")
+  if splashing() then
+    -- the shooting stars still come and ring under the opening, which
+    -- clears the screen before it draws
+    draw_shooting(t)
+    Splash.draw(util.time() - splash_t0)
+    screen.update()
+    return
+  end
   screen.clear()
   screen.aa(0)
   screen.line_width(1)
@@ -591,6 +609,26 @@ end
 
 local function grid_redraw()
   if g.device == nil then return end
+  if splashing() then
+    -- the opening: its fireflies flashing on the meadow's keys, fading
+    -- out with it
+    local t = util.time() - splash_t0
+    local f = util.clamp(Splash.DUR - t, 0, 1)
+    local on = {}
+    for n = 1, Splash.count() do
+      local x, y, fl = Splash.fly(n, t)
+      if x then
+        local cx, cy = cell_of(x, y)
+        local k = (cy - 1) * 16 + cx
+        on[k] = math.max(on[k] or 0, math.floor(7 * fl * f))
+      end
+    end
+    for y = 1, 8 do
+      for x = 1, 16 do g:led(x, y, on[(y - 1) * 16 + x] or 0) end
+    end
+    g:refresh()
+    return
+  end
   local lv = {}
   local base = math.floor(chorus_glow * 3)
   local show_all = P("grid_shows") == 2
@@ -618,6 +656,9 @@ end
 
 -- tap: a firefly there, or away if there is one; hold: the lantern goes there
 g.key = function(x, y, z)
+  -- a press that ends the opening does nothing else; its release finds
+  -- nothing down
+  if z == 1 and skip_splash() then return end
   local k = x .. "," .. y
   if z == 1 then
     grid_down[k] = util.time()
@@ -674,6 +715,7 @@ end
 -- --------------------------------------------------------------- controls
 
 function enc(n, d)
+  if skip_splash() then return end
   if held[1] then
     if n == 1 then
       params:delta("wind", d)
@@ -701,6 +743,7 @@ end
 
 function key(n, z)
   held[n] = (z == 1)
+  if z == 1 and n > 1 and skip_splash() then return end
   if z == 0 then return end
   if held[1] and n == 2 then
     swarm:scatter()
@@ -869,7 +912,9 @@ function init()
   load_images()
   init_scenery()
   connect_midi()
-  banner_until = util.time() + 3
+  -- the opening first; the banner after it
+  splash_t0 = util.time()
+  banner_until = util.time() + Splash.DUR + 3
 
   sim = metro.init(function()
     step()
