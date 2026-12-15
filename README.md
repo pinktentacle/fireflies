@@ -37,9 +37,10 @@ night set to go by on its own (*the night goes by*, in PARAMETERS), the sky
 turns from dusk to dawn over half an hour; fireflies come out with the dark
 and are gone by first light.
 
-**Grid** (optional): the meadow itself. Fireflies light their keys as they
-flash; tap an empty key to let a firefly go there, tap a lit one to catch
-it, hold a key to plant the lantern there.
+**Grid** (optional; 64, 128 or 256): the meadow itself, the whole of it
+whatever the grid's size. Fireflies light their keys as they flash; tap an
+empty key to let a firefly go there, tap a lit one to catch it, hold a key
+to plant the lantern there.
 
 **MIDI**: every note can go out to a synth (*notes out to*, with channel,
 note length and velocity range), and notes coming in are *calls*: a light

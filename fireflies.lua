@@ -69,6 +69,11 @@ local ambience_at = 0
 local gust_level, gust_dir = 0, 1
 local chorus_glow = 0
 local g = grid.connect()
+-- the grid's keys across and down: 8 x 8, 16 x 8 or 16 x 16
+local function grid_size()
+  local c, r = g.cols or 0, g.rows or 0
+  return c > 0 and math.min(c, 16) or 16, r > 0 and math.min(r, 16) or 8
+end
 local grid_down = {}
 local midi_out, midi_in
 local hanging = {} -- notes sounding on MIDI out, to stop at cleanup
@@ -597,18 +602,22 @@ end
 
 local GRID_TOP, GRID_BOTTOM = 14, 62
 
+-- the key over a place in the meadow: its column, its row, and both as one
 local function cell_of(x, y)
-  local cx = util.clamp(math.floor(x / 128 * 16) + 1, 1, 16)
-  local cy = util.clamp(math.floor((y - GRID_TOP) / (GRID_BOTTOM - GRID_TOP) * 8) + 1, 1, 8)
-  return cx, cy
+  local cols, rows = grid_size()
+  local cx = util.clamp(math.floor(x / 128 * cols) + 1, 1, cols)
+  local cy = util.clamp(math.floor((y - GRID_TOP) / (GRID_BOTTOM - GRID_TOP) * rows) + 1, 1, rows)
+  return cx, cy, (cy - 1) * cols + cx
 end
 
 local function cell_center(cx, cy)
-  return (cx - 0.5) * 8, GRID_TOP + (cy - 0.5) * (GRID_BOTTOM - GRID_TOP) / 8
+  local cols, rows = grid_size()
+  return (cx - 0.5) * 128 / cols, GRID_TOP + (cy - 0.5) * (GRID_BOTTOM - GRID_TOP) / rows
 end
 
 local function grid_redraw()
   if g.device == nil then return end
+  local cols, rows = grid_size()
   if splashing() then
     -- the opening: its fireflies flashing on the meadow's keys, fading
     -- out with it
@@ -618,13 +627,12 @@ local function grid_redraw()
     for n = 1, Splash.count() do
       local x, y, fl = Splash.fly(n, t)
       if x then
-        local cx, cy = cell_of(x, y)
-        local k = (cy - 1) * 16 + cx
+        local _, _, k = cell_of(x, y)
         on[k] = math.max(on[k] or 0, math.floor(7 * fl * f))
       end
     end
-    for y = 1, 8 do
-      for x = 1, 16 do g:led(x, y, on[(y - 1) * 16 + x] or 0) end
+    for y = 1, rows do
+      for x = 1, cols do g:led(x, y, on[(y - 1) * cols + x] or 0) end
     end
     g:refresh()
     return
@@ -633,8 +641,7 @@ local function grid_redraw()
   local base = math.floor(chorus_glow * 3)
   local show_all = P("grid_shows") == 2
   for _, fl in ipairs(swarm.flies) do
-    local cx, cy = cell_of(fl.x, fl.y)
-    local k = (cy - 1) * 16 + cx
+    local _, _, k = cell_of(fl.x, fl.y)
     local l = 0
     if fl.glow > 0.03 then l = math.floor(3 + fl.glow * 12 * (0.6 + fl.z * 0.4)) end
     if show_all and fl.active and l < 2 then l = 2 end
@@ -642,13 +649,12 @@ local function grid_redraw()
   end
   if lantern.on then
     local x, y = lantern_where()
-    local cx, cy = cell_of(x, y)
-    local k = (cy - 1) * 16 + cx
+    local _, _, k = cell_of(x, y)
     lv[k] = math.max(lv[k] or 0, math.floor(4 + lantern.beat * 11))
   end
-  for y = 1, 8 do
-    for x = 1, 16 do
-      g:led(x, y, util.clamp(math.max(base, lv[(y - 1) * 16 + x] or 0), 0, 15))
+  for y = 1, rows do
+    for x = 1, cols do
+      g:led(x, y, util.clamp(math.max(base, lv[(y - 1) * cols + x] or 0), 0, 15))
     end
   end
   g:refresh()
@@ -683,7 +689,7 @@ g.key = function(x, y, z)
     swarm:remove_near(near.x, near.y, 2)
     params:set("count", #swarm.flies, true)
   elseif #swarm.flies < 64 then
-    local fl = swarm:spawn(px + (math.random() - 0.5) * 4, py, 0.6 + math.random() * 0.4)
+    local fl = swarm:spawn(px + (math.random() - 0.5) * 64 / grid_size(), py, 0.6 + math.random() * 0.4)
     fl.phase = math.random()
     params:set("count", #swarm.flies, true)
   end
