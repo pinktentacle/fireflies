@@ -1,14 +1,13 @@
 # fireflies
 
+![the opening](screenshots/opening.png)
+
 A summer meadow at night, where fireflies learn to flash together. Each one
 keeps its own time and flashes a small bell; each flash nudges the ones
 nearby a little ahead. Nobody leads — and out of scattered sparks the
 meadow comes to blink in waves, then as one, until a gust of wind scatters
 them again. Under it all, crickets that chirp faster when the night is
 warm, frogs, an owl, and the first birds at dawn.
-
-![the meadow, flashing as one](screenshots/night.png)
-![dusk, the lantern on the beat](screenshots/dusk.png)
 
 ## Install
 
@@ -36,6 +35,14 @@ The moon waxes as they come together and wanes as they scatter. With the
 night set to go by on its own (*the night goes by*, in PARAMETERS), the sky
 turns from dusk to dawn over half an hour; fireflies come out with the dark
 and are gone by first light.
+
+Each bright dot is a firefly, and the moon at the top right is nearly full: they are flashing as one. The small box under the branch at the left is the lantern, not lit.
+
+![the meadow, flashing as one](screenshots/night.png)
+
+K2 lights the lantern, which hangs from the branch unless you planted it somewhere on the grid. Here, at dusk, it is lit and its light beats.
+
+![dusk, the lantern on the beat](screenshots/dusk.png)
 
 **Grid** (optional; 64, 128 or 256): the meadow itself, the whole of it
 whatever the grid's size. Fireflies light their keys as they flash; tap an
